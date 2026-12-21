@@ -7,6 +7,15 @@ def petasatu(request):
 def petadua(request):
     return render(request, 'petaindonesia/petadua.html')
 
+def peta01(request):
+    return render(request, 'petaindonesia/peta01.html')
+
+def peta02(request):
+    return render(request, 'petaindonesia/peta02.html')
+
+def peta03(request):
+    return render(request, 'petaindonesia/peta03.html')
+
 def peta_provinsi(request):
     return render(request, "petaindonesia/peta_provinsi.html")
 

@@ -1,0 +1,35 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "Kampus A STT-NF",
+        "kampus": "Kampus A",
+        "alamat": "Jl. Situ Indah No. 116, Tugu, Cimanggis, Kota Depok, Jawa Barat 16451",
+        "keterangan": "Gedung Rektorat, Administrasi & Perkuliahan",
+        "lat": -6.36276,
+        "lon": 106.84432
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [106.84432, -6.36276]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "Kampus B STT-NF",
+        "kampus": "Kampus B",
+        "alamat": "Jl. Raya Lenteng Agung No. 20-21, Srengseng Sawah, Jagakarsa, Jakarta Selatan 12640",
+        "keterangan": "Gedung Perkuliahan & Laboratorium Komputer",
+        "lat": -6.352869,
+        "lon": 106.83271
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [106.83271086867824, -6.352869414097242]
+      }
+    }
+  ]
+}

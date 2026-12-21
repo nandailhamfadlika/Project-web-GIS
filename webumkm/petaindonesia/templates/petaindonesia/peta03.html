@@ -1,0 +1,239 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Lokasi Kampus STT-NF</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <style>
+        body { 
+            margin: 0; 
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif; 
+        }
+        header { 
+            padding: 10px 16px; 
+            background: #1f4e79; 
+            color: #fff; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        header h1 { 
+            margin: 0; 
+            font-size: 18px; 
+            font-weight: 600;
+        }
+        header a {
+            color: #dbeafe;
+            text-decoration: none;
+            font-size: 13px;
+        }
+        header a:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+        #map-container {
+            position: relative;
+            height: calc(100vh - 44px);
+            width: 100%;
+        }
+        #map { 
+            height: 100%; 
+            width: 100%; 
+        }
+
+        /* Panel Navigasi Kampus */
+        .panel-kampus {
+            position: absolute;
+            top: 15px;
+            right: 65px;
+            z-index: 1000;
+            background: #ffffff;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+            padding: 10px 12px;
+            width: 170px;
+            border: 1px solid #ccc;
+        }
+        .panel-kampus h4 {
+            margin: 0 0 8px 0;
+            font-size: 13px;
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 4px;
+        }
+        .btn-kampus {
+            display: block;
+            width: 100%;
+            padding: 6px 8px;
+            margin-bottom: 5px;
+            background: #ffffff;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 12px;
+            color: #222;
+            cursor: pointer;
+            text-align: center;
+        }
+        .btn-kampus:hover {
+            background: #f0f0f0;
+            border-color: #999;
+        }
+        .btn-kampus:last-child {
+            margin-bottom: 0;
+            margin-top: 6px;
+            background: #f7f7f7;
+            font-weight: 500;
+        }
+        .btn-kampus:last-child:hover {
+            background: #e9e9e9;
+        }
+
+        /* Popup info custom */
+        .popup-kampus b {
+            color: #1f4e79;
+            font-size: 14px;
+        }
+        .popup-kampus p {
+            margin: 4px 0;
+            font-size: 12px;
+            color: #333;
+            line-height: 1.4;
+        }
+    </style>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+<body>
+    <header>
+        <h1>Peta Lokasi Kampus STT Terpadu Nurul Fikri (Kampus A & Kampus B)</h1>
+        <div>
+            <a href="/">Kembali ke Menu</a>
+        </div>
+    </header>
+
+    <div id="map-container">
+        <!-- Panel Pilihan Kampus -->
+        <div class="panel-kampus">
+            <h4>Pilih Kampus</h4>
+            <button class="btn-kampus" onclick="fokusKampus('A')">Kampus A STT-NF</button>
+            <button class="btn-kampus" onclick="fokusKampus('B')">Kampus B STT-NF</button>
+            <button class="btn-kampus" onclick="tampilkanSemuaKampus()">Tampilkan Keduanya</button>
+        </div>
+
+        <div id="map"></div>
+    </div>
+
+    <script>
+        // 1. Inisialisasi peta berpusat di antara Kampus A dan Kampus B (area Depok - Jagakarsa)
+        var map = L.map('map').setView([-6.3578, 106.8385], 14);
+
+        // 2. Basemap OpenStreetMap
+        var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Basemap Citra Satelit Esri
+        var satelit = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+            { maxZoom: 19, attribution: "Tiles &copy; Esri" }
+        );
+
+        L.control.layers(
+            { "OpenStreetMap": osm, "Citra Satelit": satelit },
+            null,
+            { position: 'topleft' }
+        ).addTo(map);
+        L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+
+        // 3. Data GeoJSON FeatureCollection untuk Kampus A dan Kampus B STT-NF
+        var dataGeojsonNF = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "kode": "A",
+                        "nama": "Kampus A STT-NF",
+                        "kampus": "Kampus A",
+                        "alamat": "Jl. Situ Indah No. 116, Tugu, Kec. Cimanggis, Kota Depok, Jawa Barat 16451",
+                        "keterangan": "Gedung Rektorat, Administrasi & Perkuliahan",
+                        "lat": -6.36276,
+                        "lon": 106.84432
+                    },
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": [106.84432, -6.36276]
+                    }
+                },
+                {
+                    "type": "Feature",
+                    "properties": {
+                        "kode": "B",
+                        "nama": "Kampus B STT-NF",
+                        "kampus": "Kampus B",
+                        "alamat": "Jl. Raya Lenteng Agung No. 20-21, Srengseng Sawah, Kec. Jagakarsa, Jakarta Selatan 12640",
+                        "keterangan": "Gedung Perkuliahan & Laboratorium Komputer",
+                        "lat": -6.352869,
+                        "lon": 106.83271
+                    },
+                    "geometry": {
+                        "type": "Point",
+                        "coordinates": [106.83271086867824, -6.352869414097242]
+                    }
+                }
+            ]
+        };
+
+        var markersKampus = {};
+
+        // 4. Load GeoJSON dengan Leaflet.js sesuai materi praktikum
+        var geojsonLayer = L.geoJSON(dataGeojsonNF, {
+            onEachFeature: function (feature, layer) {
+                var p = feature.properties;
+                markersKampus[p.kode] = layer;
+
+                var popupKonten = `
+                    <div class="popup-kampus">
+                        <b>${p.nama}</b><br>
+                        <p><b>Alamat:</b> ${p.alamat}</p>
+                        <p><b>Keterangan:</b> ${p.keterangan}</p>
+                        <p><small><b>Koordinat:</b> ${p.lat}, ${p.lon}</small></p>
+                    </div>
+                `;
+                layer.bindPopup(popupKonten);
+                layer.bindTooltip(p.nama, { permanent: true, direction: "top", offset: [0, -10] });
+            }
+        }).addTo(map);
+
+        // Zoom otomatis menyesuaikan kedua titik kampus
+        map.fitBounds(geojsonLayer.getBounds(), { padding: [50, 50] });
+
+        // Fungsi kontrol tombol pilih kampus
+        function fokusKampus(kode) {
+            if (markersKampus[kode]) {
+                var latlng = markersKampus[kode].getLatLng();
+                map.flyTo(latlng, 16, { duration: 1 });
+                setTimeout(function () {
+                    markersKampus[kode].openPopup();
+                }, 1050);
+            }
+        }
+
+        function tampilkanSemuaKampus() {
+            map.flyToBounds(geojsonLayer.getBounds(), { padding: [50, 50], duration: 1 });
+            for (var k in markersKampus) {
+                markersKampus[k].closePopup();
+            }
+        }
+    </script>
+</body>
+</html>

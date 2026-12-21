@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Analisis Wilayah</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        body {
+            background-color: #f4f6f9;
+            color: #212529;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        .top-navbar {
+            background-color: #212529;
+            padding: 0.75rem 1.5rem;
+        }
+        .top-navbar .navbar-brand {
+            color: #ffffff;
+            font-weight: 500;
+            font-size: 1.25rem;
+            text-decoration: none;
+        }
+        .top-navbar .nav-link-right {
+            color: #e9ecef;
+            text-decoration: none;
+            font-size: 0.95rem;
+        }
+        .top-navbar .nav-link-right:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+        .dashboard-card {
+            background: #ffffff;
+            border: 1px solid #eef0f3;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        }
+        .kpi-label {
+            color: #6c757d;
+            font-size: 0.95rem;
+            margin-bottom: 0.4rem;
+        }
+        .kpi-value {
+            font-size: 2.15rem;
+            font-weight: 700;
+            color: #111827;
+            line-height: 1.15;
+        }
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 1rem;
+        }
+        #map-wilayah {
+            width: 100%;
+            height: 410px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 410px;
+        }
+        .table-wilayah thead th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.85rem 1rem;
+        }
+        .table-wilayah tbody td {
+            padding: 0.75rem 1rem;
+            font-size: 0.92rem;
+            color: #1e293b;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <nav class="top-navbar d-flex justify-content-between align-items-center">
+        <a href="/dashboard/" class="navbar-brand">WebGIS Dashboard Analisis</a>
+        <a href="/admin/" class="nav-link-right">Data Wilayah Indonesia</a>
+    </nav>
+
+    <main class="container-fluid px-4 py-4">
+        <div class="mb-4">
+            <h1 class="h3 fw-bold mb-1">Dashboard Analisis Wilayah Indonesia</h1>
+            <p class="text-muted mb-0">Ringkasan dan persebaran wilayah administratif</p>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="dashboard-card p-4">
+                    <div class="kpi-label">Total Provinsi</div>
+                    <div class="kpi-value" id="kpi-provinsi">-</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="dashboard-card p-4">
+                    <div class="kpi-label">Total Kabupaten/Kota</div>
+                    <div class="kpi-value" id="kpi-kabkota">-</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="dashboard-card p-4">
+                    <div class="kpi-label">Total Kecamatan</div>
+                    <div class="kpi-value" id="kpi-kecamatan">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Wilayah -->
+        <div class="dashboard-card p-4 mb-4">
+            <div class="section-title mb-3">Filter Wilayah</div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="filter-provinsi" class="form-label text-secondary fw-medium">Provinsi</label>
+                    <select id="filter-provinsi" class="form-select">
+                        <option value="">Seluruh Indonesia</option>
+                        {% for prov in provinces %}
+                        <option value="{{ prov.id }}">{{ prov.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="filter-kabkota" class="form-label text-secondary fw-medium">Kabupaten/Kota</label>
+                    <select id="filter-kabkota" class="form-select" disabled>
+                        <option value="">Semua Kabupaten/Kota</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart & Map -->
+        <div class="row g-4 mb-4">
+            <div class="col-lg-6">
+                <div class="dashboard-card p-4 h-100">
+                    <div class="section-title" id="chart-title">10 Provinsi dengan Kabupaten/Kota Terbanyak</div>
+                    <div class="chart-container">
+                        <canvas id="top-wilayah-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="dashboard-card p-4 h-100">
+                    <div class="section-title">Peta Persebaran Wilayah</div>
+                    <div id="map-wilayah"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Wilayah Table -->
+        <div class="dashboard-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="section-title mb-0 text-uppercase">Data Wilayah</div>
+                <span class="text-muted small" id="table-count"></span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped table-hover table-wilayah mb-0">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nama Wilayah</th>
+                            <th>Wilayah Induk</th>
+                            <th>Ibu Kota Provinsi</th>
+                            <th>Provinsi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-wilayah-body">
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">Memuat data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const selectProvinsi = document.getElementById('filter-provinsi');
+        const selectKabkota = document.getElementById('filter-kabkota');
+        const kpiProvinsi = document.getElementById('kpi-provinsi');
+        const kpiKabkota = document.getElementById('kpi-kabkota');
+        const kpiKecamatan = document.getElementById('kpi-kecamatan');
+        const chartTitle = document.getElementById('chart-title');
+        const tableBody = document.getElementById('table-wilayah-body');
+        const tableCount = document.getElementById('table-count');
+
+        const formatNumber = (num) => Number(num || 0).toLocaleString('id-ID');
+
+        // Initialize Leaflet map centered on Indonesia
+        const map = L.map('map-wilayah').setView([-2.5, 118.0], 4);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 18,
+        }).addTo(map);
+        const markersLayer = L.layerGroup().addTo(map);
+
+        // Initialize Chart.js horizontal bar chart
+        const ctx = document.getElementById('top-wilayah-chart').getContext('2d');
+        const topChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Jumlah',
+                    data: [],
+                    backgroundColor: 'rgba(135, 206, 250, 0.78)',
+                    borderColor: '#4299e1',
+                    borderWidth: 1,
+                }]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 },
+                        grid: { color: '#eef2f6' }
+                    },
+                    y: {
+                        grid: { color: '#eef2f6' }
+                    }
+                }
+            }
+        });
+
+        function renderKpi(kpi) {
+            kpiProvinsi.textContent = formatNumber(kpi.total_provinsi);
+            kpiKabkota.textContent = formatNumber(kpi.total_kabkota);
+            kpiKecamatan.textContent = formatNumber(kpi.total_kecamatan);
+        }
+
+        function renderChart(chart) {
+            chartTitle.textContent = chart.title;
+            topChart.data.labels = chart.labels;
+            topChart.data.datasets[0].data = chart.values;
+            topChart.update();
+        }
+
+        function renderMap(markers) {
+            markersLayer.clearLayers();
+            const bounds = [];
+
+            markers.forEach((item) => {
+                const marker = L.marker([item.lat, item.lng]);
+                marker.bindPopup(
+                    `<strong>${item.name}</strong><br>` +
+                    `<small>${item.level} &bull; ${item.parent_name}</small>`
+                );
+                marker.addTo(markersLayer);
+                bounds.push([item.lat, item.lng]);
+            });
+
+            if (bounds.length > 1) {
+                map.fitBounds(bounds, { padding: [25, 25], maxZoom: 12 });
+            } else if (bounds.length === 1) {
+                map.setView(bounds[0], 10);
+            } else {
+                map.setView([-2.5, 118.0], 4);
+            }
+        }
+
+        function renderTable(rows) {
+            tableCount.textContent = `Menampilkan ${formatNumber(rows.length)} data`;
+            if (!rows.length) {
+                tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Tidak ada data wilayah.</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = rows.map((row) => `
+                <tr>
+                    <td>${row.id}</td>
+                    <td>${row.nama_wilayah}</td>
+                    <td>${row.wilayah_induk}</td>
+                    <td>${row.ibu_kota_provinsi}</td>
+                    <td>${row.provinsi}</td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadDashboardData() {
+            const params = new URLSearchParams();
+            if (selectProvinsi.value) params.set('province_id', selectProvinsi.value);
+            if (selectKabkota.value) params.set('kabkota_id', selectKabkota.value);
+
+            try {
+                const response = await fetch(`/api/dashboard/data/?${params.toString()}`);
+                if (!response.ok) throw new Error('Gagal memuat data dashboard');
+                const data = await response.json();
+
+                renderKpi(data.kpi);
+                renderChart(data.chart);
+                renderMap(data.markers);
+                renderTable(data.table);
+            } catch (err) {
+                console.error(err);
+                tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Terjadi kesalahan saat memuat data.</td></tr>';
+            }
+        }
+
+        selectProvinsi.addEventListener('change', async () => {
+            const provinceId = selectProvinsi.value;
+            selectKabkota.innerHTML = '<option value="">Semua Kabupaten/Kota</option>';
+
+            if (!provinceId) {
+                selectKabkota.disabled = true;
+                await loadDashboardData();
+                return;
+            }
+
+            selectKabkota.disabled = false;
+            try {
+                const response = await fetch(`/api/dashboard/kabkota/?province_id=${encodeURIComponent(provinceId)}`);
+                const data = await response.json();
+                data.kabkota.forEach((item) => {
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = item.name;
+                    selectKabkota.appendChild(option);
+                });
+            } catch (err) {
+                console.error(err);
+            }
+
+            await loadDashboardData();
+        });
+
+        selectKabkota.addEventListener('change', loadDashboardData);
+
+        // Initial load
+        loadDashboardData();
+    </script>
+</body>
+</html>
